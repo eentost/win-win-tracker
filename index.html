@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WinWin Tracker - 나와 우리를 위한 성장</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; background: #f8fafc; }
+        .win-card { transition: transform 0.2s; }
+        .win-card:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="max-w-2xl mx-auto px-4 py-12">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-slate-900 mb-2">WinWin Tracker 🏆</h1>
+            <p class="text-slate-600 font-medium">나의 작은 성공과 타인을 위한 기여를 기록해보세요.</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-8 border border-slate-100">
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <button onclick="setType('self')" id="selfBtn" class="py-3 px-4 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-700 font-bold">
+                    나의 성장 (Self)
+                </button>
+                <button onclick="setType('other')" id="otherBtn" class="py-3 px-4 rounded-xl border-2 border-slate-200 text-slate-500 font-bold hover:bg-emerald-50 hover:border-emerald-200">
+                    타인 공헌 (Other)
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="winInput" placeholder="오늘 어떤 '윈(Win)'이 있었나요?" 
+                    class="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                <button onclick="addWin()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors">
+                    기록
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="flex justify-between items-center mb-6 bg-slate-900 text-white p-5 rounded-2xl shadow-lg">
+            <div>
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">Win-Win Balance</p>
+                <div class="flex items-center gap-3">
+                    <span id="selfCount" class="text-2xl font-black text-indigo-400">0</span>
+                    <span class="text-slate-600">:</span>
+                    <span id="otherCount" class="text-2xl font-black text-emerald-400">0</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <p id="quote" class="text-sm italic text-slate-300">"가장 위대한 승리는 함께하는 승리입니다."</p>
+            </div>
+        </div>
+
+        <!-- List Section -->
+        <div id="winList" class="space-y-3">
+            <!-- Items injected by JS -->
+        </div>
+    </div>
+
+    <script>
+        let currentType = 'self';
+        let wins = JSON.parse(localStorage.getItem('winwin_logs') || '[]');
+
+        function setType(type) {
+            currentType = type;
+            const selfBtn = document.getElementById('selfBtn');
+            const otherBtn = document.getElementById('otherBtn');
+            const input = document.getElementById('winInput');
+
+            if (type === 'self') {
+                selfBtn.className = 'py-3 px-4 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-700 font-bold';
+                otherBtn.className = 'py-3 px-4 rounded-xl border-2 border-slate-200 text-slate-500 font-bold hover:bg-emerald-50';
+                input.placeholder = "오늘 어떤 개인적 성장이 있었나요?";
+            } else {
+                otherBtn.className = 'py-3 px-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 font-bold';
+                selfBtn.className = 'py-3 px-4 rounded-xl border-2 border-slate-200 text-slate-500 font-bold hover:bg-indigo-50';
+                input.placeholder = "오늘 누구에게 도움을 주었나요?";
+            }
+        }
+
+        function addWin() {
+            const content = document.getElementById('winInput').value.trim();
+            if (!content) return;
+
+            wins.unshift({
+                id: Date.now(),
+                type: currentType,
+                content: content,
+                date: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            });
+
+            document.getElementById('winInput').value = '';
+            saveAndRender();
+        }
+
+        function deleteWin(id) {
+            wins = wins.filter(w => w.id !== id);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('winwin_logs', JSON.stringify(wins));
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('winList');
+            list.innerHTML = '';
+            
+            let sCount = 0;
+            let oCount = 0;
+
+            wins.forEach(win => {
+                const color = win.type === 'self' ? 'indigo' : 'emerald';
+                const label = win.type === 'self' ? 'Self' : 'Other';
+                if (win.type === 'self') sCount++; else oCount++;
+
+                list.innerHTML += `
+                    <div class="win-card bg-white p-4 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs font-black bg-${color}-100 text-${color}-700 px-2 py-1 rounded uppercase tracking-tighter">${label}</span>
+                            <p class="text-slate-800 font-medium">${win.content}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-slate-400">${win.date}</span>
+                            <button onclick="deleteWin(${win.id})" class="text-slate-300 hover:text-red-400 transition-colors">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('selfCount').innerText = sCount;
+            document.getElementById('otherCount').innerText = oCount;
+        }
+
+        render();
+    </script>
+</body>
+</html>
